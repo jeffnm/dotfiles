@@ -86,12 +86,6 @@ zj() {
   
   # Check if already in a zellij session
   if [[ -n "$ZELLIJ" ]]; then
-    # Rename the session if its name looks auto-generated (adjective-noun),
-    # leaving deliberately-named sessions alone
-    if [[ "${ZELLIJ_SESSION_NAME:-}" =~ ^[a-z]+-[a-z]+$ ]]; then
-      echo "Renaming session '$ZELLIJ_SESSION_NAME' to: $SESSION_NAME" >&2
-      zellij action rename-session "$SESSION_NAME"
-    fi
     # Add a new tab with the layout if specified
     if [[ -n "$LAYOUT" ]]; then
       echo "Adding new tab with layout: $LAYOUT" >&2
@@ -99,6 +93,15 @@ zj() {
     else
       echo "Adding new tab with default layout" >&2
       zellij action new-tab --cwd "$ABS_TARGET_DIR"
+    fi
+    # Rename the session last - after a rename the old session name that
+    # 'zellij action' resolves via the environment no longer exists, so any
+    # further actions in this pane would fail. Only rename when the current
+    # name looks auto-generated (adjective-noun), leaving deliberately-named
+    # sessions alone
+    if [[ "${ZELLIJ_SESSION_NAME:-}" =~ ^[a-z]+-[a-z]+$ ]]; then
+      echo "Renaming session '$ZELLIJ_SESSION_NAME' to: $SESSION_NAME" >&2
+      zellij action rename-session "$SESSION_NAME"
     fi
     return 0
   fi

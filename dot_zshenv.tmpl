@@ -1,4 +1,10 @@
 setopt no_global_rcs
+# Homebrew needs to be in .zshenv (not just .zshrc) so that non-interactive
+# shells - scripts, zellij command panes, GUI-launched tools - can find
+# brew-installed binaries
+if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
 {{- if stat (joinPath .chezmoi.homeDir ".cargo/env") }}
 . "$HOME/.cargo/env"
 {{- end }}
