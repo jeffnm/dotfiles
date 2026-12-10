@@ -28,20 +28,10 @@ detect_layout() {
     LAYOUT="salt"
     echo "Detected layout: salt" >&2
   
-  # Check for notes directories - more comprehensive detection
-  elif [[ "$DIR" == *"/notes"* ]] || [[ "$DIR" == *"/Notes"* ]] || [[ "$(basename "$DIR")" == "notes" ]] || [[ "$(basename "$DIR")" == "Notes" ]]; then
-    LAYOUT="notes"
-    echo "Detected layout: notes" >&2
-  
-  # Check for development projects with common patterns
-  elif [[ -f "package.json" ]] || [[ -f "Cargo.toml" ]] || [[ -d ".git" && -f "Makefile" ]]; then
+  # Everything else with a git repo or common project manifest gets the dev layout
+  elif [[ -d ".git" ]] || [[ -f "package.json" ]] || [[ -f "Cargo.toml" ]] || [[ -f "Makefile" ]]; then
     LAYOUT="dev"
     echo "Detected layout: dev" >&2
-  
-  # Default to project layout for other directories with .git
-  elif [[ -d ".git" ]]; then
-    LAYOUT="project"
-    echo "Detected layout: project" >&2
   else
     echo "No specific layout detected, using default" >&2
   fi
@@ -82,31 +72,33 @@ zj() {
     return 1
   fi
   
-  local SESSION_NAME=$(basename "$ABS_TARGET_DIR")
+  # Sanitize and truncate the session name - zellij derives a unix socket
+  # path from it, so long names cause session creation to fail
+  local SESSION_NAME=$(basename "$ABS_TARGET_DIR" | tr -c '[:alnum:]_-\n' '-' | cut -c1-32)
   local LAYOUT=$(detect_layout "$ABS_TARGET_DIR")
-  
+
   # Debug layout variable
   echo "Layout value: '$LAYOUT'" >&2
-  
-  # Customize session name based on layout - use trimmed comparison
-  if [[ "$(echo "$LAYOUT" | tr -d '[:space:]')" == "notes" ]]; then
-    echo "Detected notes layout, prefixing session name" >&2
-    SESSION_NAME="notes-$SESSION_NAME"
-  fi
-  
+
   echo "Target directory: $ABS_TARGET_DIR" >&2
   echo "Session name: $SESSION_NAME" >&2
   echo "Selected layout: $LAYOUT" >&2
   
   # Check if already in a zellij session
   if [[ -n "$ZELLIJ" ]]; then
-    # If already in a session, add a new tab with the layout if specified
+    # Rename the session if its name looks auto-generated (adjective-noun),
+    # leaving deliberately-named sessions alone
+    if [[ "${ZELLIJ_SESSION_NAME:-}" =~ ^[a-z]+-[a-z]+$ ]]; then
+      echo "Renaming session '$ZELLIJ_SESSION_NAME' to: $SESSION_NAME" >&2
+      zellij action rename-session "$SESSION_NAME"
+    fi
+    # Add a new tab with the layout if specified
     if [[ -n "$LAYOUT" ]]; then
       echo "Adding new tab with layout: $LAYOUT" >&2
-      zellij action new-tab --layout "$LAYOUT"
+      zellij action new-tab --layout "$LAYOUT" --cwd "$ABS_TARGET_DIR"
     else
       echo "Adding new tab with default layout" >&2
-      zellij action new-tab
+      zellij action new-tab --cwd "$ABS_TARGET_DIR"
     fi
     return 0
   fi

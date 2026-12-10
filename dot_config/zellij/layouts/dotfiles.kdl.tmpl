@@ -15,8 +15,8 @@ layout {
             pane name="Editor" size="60%" focus=true
             pane split_direction="horizontal" {
                 pane name="Chezmoi Status" {
-                    command "watch"
-                    args "-n" "30" "chezmoi" "status"
+                    command "zsh"
+                    args "-lc" "exec watch -n 30 chezmoi status"
                 }
                 pane name="Terminal" size="80%" 
             }
@@ -26,23 +26,21 @@ layout {
     tab name="Chezmoi" {
         pane split_direction="horizontal" {
             pane name="Diff" {
-                command "chezmoi"
-                args "diff"
+                command "zsh"
+                args "-lc" "exec chezmoi diff"
             }
             pane split_direction="vertical" {
                 pane name="Managed" {
-                    command "chezmoi"
-                    args "managed"
+                    command "zsh"
+                    args "-lc" "exec chezmoi managed"
                 }
                 pane name="Data" {
-                    command "chezmoi"
-                    args "data"
+                    command "zsh"
+                    args "-lc" "exec chezmoi data"
                 }
             }
         }
     }
-
-    {{ template "zellij-git-tab.tmpl" . }}
 
     {{ template "zellij-swap-stacked-panes.tmpl" . }}
     {{ template "zellij-swap-floating.tmpl" . }}

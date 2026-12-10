@@ -4,25 +4,29 @@ This directory contains custom zellij layouts and an auto-layout system that aut
 
 ## Available Layouts
 
-- **dev.kdl**: Development layout with editor, terminal, git, files, and monitoring panes
+- **dev.kdl**: General development/project layout with editor, terminal, and file browser panes
 - **dotfiles.kdl**: Specialized layout for working with chezmoi dotfiles
-- **notes.kdl**: Layout optimized for note-taking and documentation
-- **project.kdl**: General project layout with flexible panes
 - **salt.kdl**: SaltStack project layout with specialized Salt and SSH tabs
 
 For other directories, zellij's built-in default layout will be used.
+
+Notes are managed in Obsidian, so the former `notes` layout was removed. The
+`dev` and `project` layouts were merged into the single `dev` layout above.
+
+The `dev` layout is also set as `default_layout` in `config.kdl`, so sessions
+created through zellij's session manager (e.g. when zellij is launched as a
+GUI application on macOS) still get a useful layout.
+
+Command panes that need Homebrew-installed tools (`yazi`, `watch`, `chezmoi`)
+are run through `zsh -lc` so that the login-shell PATH is available even when
+zellij itself was launched by a GUI application with launchd's minimal PATH.
+Panes running system tools (`echo`, `du`, `git`) don't need the wrapper.
 
 ## Layout Templating
 
 The layouts are managed using chezmoi's templating system, which allows for reusing common components across multiple layouts:
 
-- **zellij-git-tab.tmpl**: A shared template for the Git tab that provides a consistent Git interface across all layouts
-  - Features a prominent Git Shell pane (60% width) with instructions and Git alias reference
-  - Includes Status, Diff, Log, and Branch information panes arranged vertically
-
-- **zellij-monitoring-tab.tmpl**: A shared template for the Monitoring tab that provides system monitoring tools
-  - Includes Process Monitor (htop), Disk Usage, and Network monitoring panes
-  - Can be added to any layout to provide consistent monitoring capabilities
+- **zellij-swap-stacked-panes.tmpl / zellij-swap-floating*.tmpl**: Shared swap layouts for tiled and floating pane arrangements
 
 To modify layouts:
 
@@ -46,10 +50,15 @@ The `auto_layout.sh` script provides several functions to streamline your zellij
    - Otherwise, creates a new session with the appropriate layout:
      - Uses `dotfiles` layout in chezmoi directories
      - Uses `salt` layout in SaltStack project directories
-     - Uses `notes` layout in note-taking directories
-     - Uses `dev` layout in directories with package.json, Cargo.toml, or git+Makefile
-     - Uses `project` layout in git repositories
+     - Uses `dev` layout in git repositories and directories with package.json, Cargo.toml, or Makefile
      - Uses zellij's built-in default layout elsewhere
+   - Session names are derived from the directory name, sanitized and truncated
+     to 32 characters (zellij derives a unix socket path from the session name,
+     so long names cause session creation to fail)
+   - If run inside a zellij session, adds a new tab with the detected layout
+     in the target directory, and renames the session if it has an
+     auto-generated `adjective-noun` name (deliberately-named sessions are
+     left alone)
 
 2. `zjs`: Interactive session selector
    - Lists all active sessions
@@ -59,6 +68,9 @@ The `auto_layout.sh` script provides several functions to streamline your zellij
 3. `zja`: Attach or create
    - If no sessions exist, creates a new one for the current directory
    - If sessions exist, shows the interactive session selector
+
+4. `zji`: Use zoxide's interactive picker (`zi`) to choose a directory, then
+   start/attach a session for it
 
 ## Usage Examples
 
@@ -81,45 +93,18 @@ zja
 ### Development Layout (dev.kdl)
 
 - **Editor Tab**: Main editor with terminal and build/test panes
-- **Terminal Tab**: Multiple shell panes for running commands
-- **Files Tab**: File browser using yazi with find and grep helpers
-- **Git Tab**:
-  - Interactive Git Shell with Git alias reference
-  - Status, Diff, Log, and Branch information panes
-- **Monitoring Tab**: Process monitoring with htop, disk usage, and network tools
-
-### Project Layout (project.kdl)
-
-- **Project Tab**: Main workspace with secondary and utility panes
-- **Terminal Tab**: Multiple shell panes for running commands
-- **Files Tab**: File browser using yazi with find and grep helpers
-- **Git Tab**:
-  - Interactive Git Shell with Git alias reference
-  - Status, Diff, Log, and Branch information panes
-- **Notes Tab**: Scratch pad for taking notes
-
-### Notes Layout (notes.kdl)
-
-- **Notes Tab**: Main editor with preview and search panes  
-- **Files Tab**: File browser with file information and operations
-- **References Tab**: Helpful references and tag management tools
+- **Files Tab**: Full-width file browser using yazi
 
 ### Dotfiles Layout (dotfiles.kdl)
 
 - **Dotfiles Tab**: Editor with auto-refreshing chezmoi status
 - **Chezmoi Tab**: Chezmoi diff, managed files, and data
-- **Git Tab**:
-  - Interactive Git Shell with Git alias reference
-  - Status, Diff, Log, and Branch information panes
 
 ### SaltStack Layout (salt.kdl)
 
 - **Editor Tab**: Main editor with terminal
 - **SSH Tab**: SSH connections to remote servers with Salt command reference
-- **Files Tab**: File browser using yazi
-- **Git Tab**:
-  - Interactive Git Shell with Git alias reference
-  - Status, Diff, Log, and Branch information panes
+- **Files Tab**: Full-width file browser using yazi
 
 ## Custom Directory Rules
 
@@ -127,9 +112,7 @@ The auto-layout system detects the appropriate layout based on directory content
 
 - **dotfiles layout**: Used in directories containing `.local/share/chezmoi` or with `dotfiles` in the name
 - **salt layout**: Used in directories with `salt` and `pillar` subdirectories, or with `Saltfile`, or with `srv/salt` subdirectory, or with `salt` in the directory name
-- **notes layout**: Used in directories with `notes` in the name
-- **dev layout**: Used in directories with `package.json`, `Cargo.toml`, or `.git` + `Makefile`
-- **project layout**: Used in directories with `.git`
+- **dev layout**: Used in directories with `.git`, `package.json`, `Cargo.toml`, or `Makefile`
 - **default zellij layout**: Used in all other directories
 
 ## Customization

@@ -32,11 +32,10 @@ layout {
 
     tab name="Files" {
         pane name="File Browser" {
-            command "yazi"
+            command "zsh"
+            args "-lc" "exec yazi"
         }
     }
-
-    {{ template "zellij-git-tab.tmpl" . }}
 
     {{ template "zellij-swap-stacked-panes.tmpl" . }}
     {{ template "zellij-swap-floating.tmpl" . }}
